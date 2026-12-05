@@ -7,3 +7,5 @@ The shared commit-identity guard for the soliskit repositories.
 - `.github/workflows/credit-identity.yml` produces the required check `Credit exact head v1` for this repository.
 
 The soliskit repositories are meant to fetch this repository's `main` when their identity check runs. Changes here are held to the same identity check as the repositories that depend on it.
+
+The required check is `Credit exact head v1`.
