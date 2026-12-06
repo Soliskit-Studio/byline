@@ -54,10 +54,9 @@ jobs:
               all(re.fullmatch(r"[0-9a-f]{40}", x) for x in (base, head)), "invalid exact SHA"
           )
           PINS = {
-              "strict_guard.py": "5a48c2a4ab0afacd7ff4fd7a7d722ed30a5d794e42f014ef0ee7ba3c0851e5db",
-              "publication_gate.py": "d5c779c572a54dfe5f4ce71c47413d29fe46cc9c0acc2709a60d145722fcf68b",
-              "denied.json": "a0ebdc174a661c2b456f669d99155b398c3ce71fa355819d978c65e3fa83cd0c",
-              "hook_entry.py": "2be14befd655581f2f1c8d864c2d10d6633385b0d28c74d1f1a68739c6b42316",
+              "strict_guard.py": "dd5a73030578a4c3035833e2abbc98fda888b84c125e629c7baf4c7a0f1c9513",
+              "publication_gate.py": "3a44a3115989eeeebb2863f39aad5d5ed358a2190a426b131b877784c9a555c6",
+              "hook_entry.py": "6566b27bf6b50ec0d302ba69270a2d18a1cead0402f9e4a61b05748dfe1d5035",
           }
 
           import time

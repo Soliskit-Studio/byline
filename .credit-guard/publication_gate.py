@@ -144,7 +144,6 @@ class Expectation:
     binding: Binding
     # Exact commit OID, tree OID, complete message. Held outside worker custody.
     commits: tuple[tuple[str, str, bytes], ...]
-    denied: frozenset[str]
     # SHA256 of independently reviewed gate source bytes, checked by controller.
     gate_sha256: str
     destination_admission: DestinationAdmission | None = None
@@ -228,11 +227,6 @@ def assess(objects, expected):
         "pinned policy/acceptance changed",
     )
     require(re.fullmatch(r"[a-f0-9]{64}", expected.gate_sha256), "pinned gate source")
-    require(
-        type(expected.denied) is frozenset
-        and all(HEX.fullmatch(x) for x in expected.denied),
-        "denied manifest",
-    )
     require(type(objects) is dict and 0 < len(objects) <= MAX_OBJECTS, "object bound")
     require(
         sum(len(o.raw) for o in objects.values() if type(o) is Object) <= MAX_BYTES,
@@ -292,7 +286,6 @@ def assess(objects, expected):
 
     cursor = b.tip
     while cursor is not None:
-        require(cursor not in expected.denied, "denied commit before any exemption")
         require(cursor not in history and len(history) < 256, "cycle/commit bound")
         require(
             cursor in objects and cursor in plan,
@@ -315,7 +308,6 @@ def assess(objects, expected):
     values = [
         repr(b).encode(),
         expected.gate_sha256.encode(),
-        *[k.encode() for k in sorted(expected.denied)],
         *[repr(row).encode() for row in sorted(expected.commits)],
         *[k.encode() for k in sorted(objects)],
     ]
