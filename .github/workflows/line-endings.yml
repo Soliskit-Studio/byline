@@ -1,0 +1,26 @@
+name: Line endings
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  line-endings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fail on CRLF line endings
+        run: |
+          if git grep -Il "$(printf '\r')"; then
+            echo 'CRLF line endings found in the files above'; exit 1
+          fi

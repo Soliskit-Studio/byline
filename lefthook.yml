@@ -1,0 +1,8 @@
+glob_matcher: doublestar
+pre-commit:
+  commands:
+    line-endings:
+      run: |
+        if git grep -Il --cached "$(printf '\r')" -- {staged_files}; then
+          echo 'CRLF line endings found in the files above'; exit 1
+        fi
