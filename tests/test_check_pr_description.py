@@ -1,0 +1,105 @@
+import check_pr_description
+from conftest import TEMPLATE, make_body
+
+
+def check(body, template=TEMPLATE):
+    return check_pr_description.check(body, ("src/app.js",), template)
+
+
+def test_valid_body_passes():
+    assert check(make_body()) == []
+
+
+def test_closed_comment_is_ignored():
+    assert check(make_body(what="Adds the thing. <!-- a note -->")) == []
+
+
+def test_unclosed_comment_rejected():
+    errors = check(make_body(what="Adds the thing. <!-- open"))
+    assert "Close every HTML comment before the required description." in errors
+
+
+def test_code_fence_rejected():
+    errors = check(make_body(what="Adds:\n\n```\ncode\n```"))
+    assert "Code fences are not supported in the required description." in errors
+
+
+def test_indented_code_rejected():
+    errors = check(make_body(what="Adds:\n\n    indented line"))
+    assert "Indented code is not supported in the required description." in errors
+
+
+def test_html_element_rejected():
+    errors = check(make_body(what="Adds <b>bold</b> text"))
+    assert "HTML elements are not supported in the required description." in errors
+
+
+def test_nested_heading_rejected():
+    errors = check(make_body(what="### Deep heading"))
+    assert "Nested headings are not supported in the required description." in errors
+
+
+def test_missing_section_rejected():
+    body = make_body().replace("## Class", "## Renamed")
+    errors = check(body)
+    assert "Keep exactly one Class section." in errors
+
+
+def test_duplicate_section_rejected():
+    body = make_body() + "\n## Class\n\n* [x] **Bug Fix:** again.\n"
+    errors = check(body)
+    assert "Keep exactly one Class section." in errors
+
+
+def test_empty_what_rejected():
+    errors = check(make_body(what=""))
+    assert "Answer What this changes." in errors
+
+
+def test_no_class_selected_rejected():
+    errors = check(make_body(class_lines="* [ ] **Bug Fix:** brings it back."))
+    assert "Select one or more recognized classes." in errors
+
+
+def test_unrecognized_class_rejected():
+    errors = check(make_body(class_lines="* [x] **Whimsy:** nope."))
+    assert "Select one or more recognized classes." in errors
+
+
+def test_repeated_class_rejected():
+    lines = "* [x] **Bug Fix:** one.\n* [x] **Bug Fix:** two."
+    errors = check(make_body(class_lines=lines))
+    assert "Do not repeat a selected class." in errors
+
+
+def test_no_class_needed_combination_rejected():
+    lines = "* [x] **No Class Needed:** none.\n* [x] **Bug Fix:** one."
+    errors = check(make_body(class_lines=lines))
+    assert "No Class Needed cannot be combined with another class." in errors
+
+
+def test_missing_answer_rejected():
+    answers = {
+        "Behavior": "no.",
+        "Protection": "no.",
+        "Gates": "no.",
+    }
+    errors = check(make_body(answers=answers))
+    assert "Keep exactly one Description answer." in errors
+
+
+def test_unchanged_prompt_rejected():
+    answers = {
+        "Behavior": "no, callers see the same responses.",
+        "Protection": "no runtime check moves.",
+        "Gates": "no gate is lowered.",
+        "Description": "is any new behavior described?",
+    }
+    errors = check(make_body(answers=answers))
+    assert "Replace the Description prompt with an answer." in errors
+
+
+def test_multiple_errors_accumulate():
+    errors = check(make_body(what="```\ncode\n```", class_lines="* [ ] **Bug Fix:** x."))
+    assert "Code fences are not supported in the required description." in errors
+    assert "Select one or more recognized classes." in errors
