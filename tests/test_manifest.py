@@ -8,6 +8,7 @@ GATE_FILES = {
     ".credit-guard/strict_guard.py",
     ".credit-guard/publication_gate.py",
     ".credit-guard/hook_entry.py",
+    ".github/scripts/gate_loader.py",
     ".github/scripts/identity_check.py",
     ".github/scripts/check_pr_title.py",
     ".github/scripts/check_pr_description.py",
