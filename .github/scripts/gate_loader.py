@@ -39,6 +39,15 @@ def fail(why):
 
 
 def github_fetch(repo, path, ref, token=None):
+    if repo == BYLINE_REPO:
+        # Every byline byte is verified against the pinned manifest before
+        # use, so the unauthenticated raw host is sufficient and avoids the
+        # API rate limit the shared runner IPs would otherwise hit.
+        url = (
+            "https://raw.githubusercontent.com/" + repo + "/" + ref + "/" + path
+        )
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.read()
     headers = {
         "Accept": "application/vnd.github.raw+json",
         "X-GitHub-Api-Version": "2022-11-28",
