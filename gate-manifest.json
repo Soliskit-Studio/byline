@@ -1,12 +1,12 @@
 {
-  "version": "gate-v1",
+  "version": "gate-v2",
   "files": {
     ".credit-guard/hook_entry.py": "6566b27bf6b50ec0d302ba69270a2d18a1cead0402f9e4a61b05748dfe1d5035",
     ".credit-guard/publication_gate.py": "79b9ed4c39dc186864fc02a87c4a3a502ef8d8085fcbaff5db1b50ac1bd3a503",
     ".credit-guard/strict_guard.py": "dd5a73030578a4c3035833e2abbc98fda888b84c125e629c7baf4c7a0f1c9513",
     ".github/scripts/check_pr_description.py": "4a0238bb970eddc0a01c15fbb4b9d7622294d327d163318ba272faac3ea87152",
     ".github/scripts/check_pr_title.py": "975f2dd79ef71ee27476e642376e65f9567fba6e3131833f8129da4c21b43a92",
-    ".github/scripts/gate_loader.py": "1e535a6be0962991f3b076904f6fc21f61518a7d0e76c2390c105313757ab432",
+    ".github/scripts/gate_loader.py": "a1505318a23badbe4dd7ab406eba5058a47e716935aa4f18e587836e468eefc3",
     ".github/scripts/identity_check.py": "ab36ff61ab6b8c4ae27af2f03a17f5da244cbb04292ca114fd510c895a391cc2",
     ".github/scripts/run_check.py": "9d577ad19f37e2dfa5226da4853ae46b54bceb8340c92e9a803e8a42e7206304",
     ".github/scripts/run_title_check.py": "c0f0af9e3d2ce1355f8b7c98b38d6d06d77aeeabcd7623d13737b0a7bf3f4f61",

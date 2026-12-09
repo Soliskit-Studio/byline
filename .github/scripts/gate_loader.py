@@ -78,6 +78,32 @@ def base_sha(repo, token):
     return sha
 
 
+def post_status(repo, sha, token, state, description, context):
+    request = urllib.request.Request(
+        "https://api.github.com/repos/" + repo + "/statuses/" + sha,
+        data=json.dumps(
+            {"state": state, "context": context, "description": description}
+        ).encode(),
+        method="POST",
+        headers={
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        response.read()
+
+
+def event_head_sha(env):
+    with open(env["GITHUB_EVENT_PATH"]) as event_file:
+        event = json.load(event_file)
+    sha = event["pull_request"]["head"]["sha"]
+    if not SHA_RE.fullmatch(sha):
+        fail("invalid event head SHA")
+    return sha
+
+
 def verified_files(fetcher, ref, names, hashes):
     files = {}
     for name in names:
@@ -94,6 +120,28 @@ def verified_files(fetcher, ref, names, hashes):
 def run(check, byline_ref, expected_version, env, fetcher, resolve_base):
     if check not in RUNNERS:
         fail("unknown check " + repr(check))
+    pending_sha = None
+    if check == "title":
+        # Parity with the old inline loaders: the title status goes pending
+        # before any work and error if the loader itself fails closed. The
+        # description runner manages its own statuses, including recovery.
+        pending_sha = event_head_sha(env)
+        post_status(
+            env["GITHUB_REPOSITORY"], pending_sha, env["GH_TOKEN"],
+            "pending", "Checking the current title.", "PR title",
+        )
+    try:
+        return dispatch(check, byline_ref, expected_version, env, fetcher, resolve_base)
+    except BaseException:
+        if pending_sha is not None:
+            post_status(
+                env["GITHUB_REPOSITORY"], pending_sha, env["GH_TOKEN"],
+                "error", "Title could not be verified.", "PR title",
+            )
+        raise
+
+
+def dispatch(check, byline_ref, expected_version, env, fetcher, resolve_base):
     if not SHA_RE.fullmatch(byline_ref):
         fail("BYLINE_REF must be a full commit sha")
     repo = env["GITHUB_REPOSITORY"]
