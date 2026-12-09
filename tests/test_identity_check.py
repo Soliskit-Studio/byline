@@ -7,6 +7,7 @@ from conftest import EMAIL, NAME, SCRIPTS, git
 SCRIPT = SCRIPTS / "identity_check.py"
 NULL = "0" * 40
 IDENT = NAME + " <" + EMAIL + "> 1700000000 +0000"
+IDENT_RE = identity_check.identity_regex(NAME, EMAIL)
 
 
 def run_script(*args, cwd):
@@ -111,14 +112,14 @@ def test_check_commit_accepts_valid():
     raw = raw_commit_text(
         ["tree " + "0" * 40, "author " + IDENT, "committer " + IDENT]
     )
-    assert identity_check.check_commit("a" * 40, raw) == []
+    assert identity_check.check_commit("a" * 40, raw, IDENT_RE) == []
 
 
 def test_check_commit_rejects_duplicate_author():
     raw = raw_commit_text(
         ["tree t", "author " + IDENT, "author " + IDENT, "committer " + IDENT]
     )
-    problems = identity_check.check_commit("a" * 40, raw)
+    problems = identity_check.check_commit("a" * 40, raw, IDENT_RE)
     assert any("2 header lines" in got for _, _, got in problems)
 
 
@@ -126,7 +127,7 @@ def test_check_commit_rejects_trailing_garbage():
     raw = raw_commit_text(
         ["tree t", "author " + IDENT + " extra", "committer " + IDENT]
     )
-    problems = identity_check.check_commit("a" * 40, raw)
+    problems = identity_check.check_commit("a" * 40, raw, IDENT_RE)
     assert any(what == "author" for _, what, _ in problems)
 
 
@@ -135,5 +136,35 @@ def test_check_commit_rejects_marker_case_insensitively():
         ["tree t", "author " + IDENT, "committer " + IDENT],
         message="Add\n\nCO-AUTHORED-BY: bot",
     )
-    problems = identity_check.check_commit("a" * 40, raw)
+    problems = identity_check.check_commit("a" * 40, raw, IDENT_RE)
     assert any(what == "message" for _, what, _ in problems)
+
+
+def test_missing_identity_file_fails_closed(repo, commit_file):
+    before = commit_file(repo, "a.txt", "one", "Add a file")
+    after = commit_file(repo, "b.txt", "two", "Add another file")
+    (repo / "owner-identity.json").unlink()
+    result = run_script(before, after, cwd=repo)
+    assert result.returncode == 1
+    assert "cannot load owner-identity.json" in result.stdout
+
+
+def test_malformed_identity_file_fails_closed(repo, commit_file):
+    before = commit_file(repo, "a.txt", "one", "Add a file")
+    after = commit_file(repo, "b.txt", "two", "Add another file")
+    (repo / "owner-identity.json").write_text("{not json")
+    result = run_script(before, after, cwd=repo)
+    assert result.returncode == 1
+    assert "cannot load owner-identity.json" in result.stdout
+
+
+def test_identity_comes_from_the_file(repo, commit_file):
+    (repo / "owner-identity.json").write_text(
+        '{"name": "Someone Else", "email": "else@example.com"}\n'
+    )
+    before = commit_file(repo, "a.txt", "one", "Add a file",
+                         identity=("Someone Else", "else@example.com"))
+    after = commit_file(repo, "b.txt", "two", "Add another file",
+                        identity=("Someone Else", "else@example.com"))
+    result = run_script(before, after, cwd=repo)
+    assert result.returncode == 0

@@ -111,6 +111,10 @@ def repo(tmp_path):
     subprocess.run(
         [GIT, "-C", str(path), "symbolic-ref", "HEAD", "refs/heads/main"], check=True
     )
+    (path / "owner-identity.json").write_text(
+        '{"name": "' + NAME + '", "email": "' + EMAIL + '", '
+        '"owners": ["soliskit", "Soliskit-Studio"]}\n'
+    )
     return path
 
 

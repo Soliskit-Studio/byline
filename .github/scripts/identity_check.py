@@ -30,19 +30,17 @@ Exit 0: all admitted commits verified. Exit 1: loud failure.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
 from typing import NoReturn
 
-REQUIRED_NAME = "David Solis"
-REQUIRED_EMAIL = "doze.inept.0n@icloud.com"
-REQUIRED_HEADER = f"{REQUIRED_NAME} <{REQUIRED_EMAIL}> "
+IDENTITY_FILE = "owner-identity.json"
 # Full-line anchor: a valid ident line is exactly
 # "Name <email> <unix-ts> <+/-zzzz>" - prefix matching let trailing garbage
 # after the timezone pass, and last-wins parsing ignored duplicate
 # author/committer headers. Both now fail.
-IDENT_LINE_RE = re.compile("^" + re.escape(REQUIRED_HEADER) + r"\d+ [+-]\d{4}$")
 NULL_SHA = "0" * 40
 # Minimum argv counts: script plus before/after, and plus the default branch
 # ref when a ref creation must be bounded.
@@ -62,6 +60,25 @@ MARKER_RE = re.compile(
 def fail(why: str) -> NoReturn:
     print(f"identity-check FAILED: {why}")
     sys.exit(1)
+
+
+def load_identity(path: str = IDENTITY_FILE) -> tuple[str, str]:
+    """Read the required owner identity from the canonical identity file."""
+    try:
+        with open(path, "rb") as source:
+            data = json.loads(source.read().decode("utf-8"))
+    except (OSError, ValueError, UnicodeError) as error:
+        fail(f"cannot load {path}: {error}")
+    name = data.get("name") if isinstance(data, dict) else None
+    email = data.get("email") if isinstance(data, dict) else None
+    if not isinstance(name, str) or not isinstance(email, str) or not name or not email:
+        fail(f"{path} must hold non-empty string name and email")
+    return name, email
+
+
+def identity_regex(name: str, email: str) -> re.Pattern:
+    header = f"{name} <{email}> "
+    return re.compile("^" + re.escape(header) + r"\d+ [+-]\d{4}$")
 
 
 def merge_base(base_ref: str, after: str) -> str:
@@ -147,7 +164,9 @@ def commit_objects(shas: list[str]) -> dict[str, str]:
     return objects
 
 
-def check_commit(sha: str, raw: str) -> list[tuple[str, str, str]]:
+def check_commit(
+    sha: str, raw: str, ident_re: re.Pattern
+) -> list[tuple[str, str, str]]:
     head, _, message = raw.partition("\n\n")
     fields = {}
     counts = {"author": 0, "committer": 0}
@@ -162,7 +181,7 @@ def check_commit(sha: str, raw: str) -> list[tuple[str, str, str]]:
             problems.append(
                 (sha, key, f"{counts[key]} header lines (exactly one required)")
             )
-        elif not IDENT_LINE_RE.match(fields[key]):
+        elif not ident_re.match(fields[key]):
             problems.append((sha, key, fields[key]))
     if MARKER_RE.search(message):
         problems.append((sha, "message", "agent-origin marker"))
@@ -173,6 +192,8 @@ def main() -> None:
     if len(sys.argv) < ARGS_RANGE:
         print(__doc__)
         sys.exit(2)
+    name, email = load_identity()
+    ident_re = identity_regex(name, email)
     before, after = sys.argv[1], sys.argv[2]
     if after == NULL_SHA:
         # Ref deletion introduces no commits; nothing to judge.
@@ -199,14 +220,14 @@ def main() -> None:
     objects = commit_objects(commits)
     offenders = []
     for sha in commits:
-        offenders.extend(check_commit(sha, objects[sha]))
+        offenders.extend(check_commit(sha, objects[sha], ident_re))
     if offenders:
         print(
             "identity-check FAILED: commits introduced without the required identity:"
         )
         for sha, what, got in offenders:
             print(f"  {sha}: {what} = {got!r}")
-        print(f"required: author AND committer = {REQUIRED_NAME} <{REQUIRED_EMAIL}>")
+        print(f"required: author AND committer = {name} <{email}>")
         sys.exit(1)
     print(
         f"identity-check passed: {len(commits)} introduced commit(s), "
