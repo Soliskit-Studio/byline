@@ -7,7 +7,7 @@ The canonical home of the shared commit-identity guard and PR gate machinery for
 - `.github/scripts/check_pr_title.py` and `check_pr_description.py` are the PR title and description checkers, with their trusted-base adapters `run_title_check.py` and `run_check.py`.
 - `.github/scripts/gate_loader.py` is the loader other repositories embed. It fetches the machinery at a pinned commit sha, checks each file against `gate-manifest.json` at that ref, and takes `credit-owner.json` and the PR template from the target repository's own trusted base. The PR head is never read.
 - `gate-manifest.json` lists the sha256 of each file the loader may fetch. `owner-identity.json` holds the required author and committer identity, and `.github/credit-owner.json` lists the accounts allowed to own this repository.
-- `.credit-guard/hook_entry.py` is the commit-msg hook that `lefthook.yml` installs.
+- `.credit-guard/hook_entry.py` remains pinned by the required Credit workflow. No repository Git hook installs or runs it.
 - `tests/` holds the pytest suite for the gate Python. `.github/workflows/test.yml` runs it on every push and pull request.
 - `.github/workflows/credit-check.yml` checks the identity of newly introduced commits on every push and pull request, and `.github/workflows/line-endings.yml` fails on CRLF line endings.
 - `.github/workflows/credit-identity.yml` produces the required check `Credit exact head v1` for this repository.
