@@ -1,0 +1,3 @@
+# Test dependencies, pinned exact. The Dependency updates workflow moves
+# this pin forward when PyPI names a newer release.
+pytest==9.2.0

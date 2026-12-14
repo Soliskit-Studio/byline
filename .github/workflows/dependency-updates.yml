@@ -1,0 +1,167 @@
+name: Dependency updates
+
+# Daily dependency inventory over the pytest pin in requirements-dev.txt.
+# Builds maintenance/deps-* branches only; it never opens pull requests and
+# never commits to the default branch.
+#
+# Two jobs keep freshly fetched code away from the writable token. The
+# inventory job runs with a read-only token: it installs the new release
+# and reads its version back. The publish job runs with contents: write: it
+# only applies the guarded one-line pin edit and pushes the branch. It
+# installs and executes nothing from the fetched release.
+#
+# This workflow pushes with the default GITHUB_TOKEN. GitHub documents that
+# events triggered by GITHUB_TOKEN do not start new workflow runs (the
+# exceptions are workflow_dispatch and repository_dispatch, plus
+# approval-required runs for token-created pull requests), so the branch
+# push starts no checks of its own, not even Credit. Branches are picked up
+# and opened as pull requests by the repository owner's automation, and the
+# full pull_request check gate runs natively on that event.
+#
+# Design: pytest is pinned exact in requirements-dev.txt, and PyPI's JSON
+# API names the latest release, so no version parsing decides what is
+# "compatible". The pin lives outside .github/workflows, so the default
+# workflow token can push the branch; unlike litmus and Tetris, no
+# DEP_UPDATE_PUSH_TOKEN secret is needed here.
+on:
+  schedule:
+    - cron: "27 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-updates
+  cancel-in-progress: false
+
+jobs:
+  inventory-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Read-only on purpose: this job installs and executes the newly fetched
+    # release, so it must not hold a writable token.
+    permissions:
+      contents: read
+    outputs:
+      update_available: ${{ steps.inv.outputs.update_available }}
+      old: ${{ steps.inv.outputs.old }}
+      new: ${{ steps.inv.outputs.new }}
+      branch: ${{ steps.inv.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Check the pin layout
+        run: |
+          set -euo pipefail
+          # Fail closed: pytest must be pinned exactly once, or the update
+          # below could edit the wrong line silently.
+          COUNT=$(grep -c '^pytest==' requirements-dev.txt)
+          [ "$COUNT" = "1" ] || { echo "expected exactly one pytest pin in requirements-dev.txt, found $COUNT"; exit 1; }
+      - name: Inventory and verify the latest release
+        id: inv
+        run: |
+          set -euo pipefail
+          OLD=$(grep -oP '^pytest==\K[0-9][0-9.]*' requirements-dev.txt)
+          [ -n "$OLD" ] || { echo "no pytest pin found in requirements-dev.txt"; exit 1; }
+          LATEST=$(python3 -c "import json,urllib.request; print(json.load(urllib.request.urlopen('https://pypi.org/pypi/pytest/json'))['info']['version'])")
+          [ -n "$LATEST" ] || { echo "PyPI named no latest pytest release"; exit 1; }
+          if [ "$OLD" = "$LATEST" ]; then
+            echo "pytest is current ($OLD)"
+            echo "update_available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fail closed: never publish a downgrade. The scheduled inventory
+          # only ever moves a pin forward.
+          python3 - "$OLD" "$LATEST" <<'PY'
+          import sys
+          from pip._vendor.packaging.version import Version
+          old, new = Version(sys.argv[1]), Version(sys.argv[2])
+          if new <= old:
+              sys.exit(f"latest {new} is not newer than the pinned {old}; refusing to move the pin backward")
+          PY
+          echo "pytest: $OLD -> $LATEST"
+          # Fail closed: install the exact new release and read its
+          # version back before any branch mentions it. This job holds a
+          # read-only token, so a bad release gets no write access here.
+          pip install --quiet "pytest==${LATEST}"
+          pytest --version | grep -F "$LATEST"
+          {
+            echo "update_available=true"
+            echo "old=$OLD"
+            echo "new=$LATEST"
+            echo "branch=maintenance/deps-$(date +%Y%m%d)-pytest-${LATEST}"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: inventory-and-verify
+    if: needs.inventory-and-verify.outputs.update_available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      OLD: ${{ needs.inventory-and-verify.outputs.old }}
+      NEW: ${{ needs.inventory-and-verify.outputs.new }}
+      BRANCH: ${{ needs.inventory-and-verify.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate the inventory outputs
+        run: |
+          set -euo pipefail
+          # Fail closed: job outputs are data from another job; accept only
+          # plain dotted-numeric versions and the expected branch shape.
+          for V in "$OLD" "$NEW"; do
+            [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected version format: $V"; exit 1; }
+          done
+          [[ "$BRANCH" =~ ^maintenance/deps-[0-9]{8}-pytest-[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected branch name: $BRANCH"; exit 1; }
+          # Fail closed here too: never publish a downgrade, checked with
+          # plain numeric fields only (nothing installed in this job).
+          IFS=. read -r o1 o2 o3 <<< "$OLD"
+          IFS=. read -r n1 n2 n3 <<< "$NEW"
+          [ "$((10#$n1 * 1000000 + 10#$n2 * 1000 + 10#$n3))" -gt "$((10#$o1 * 1000000 + 10#$o2 * 1000 + 10#$o3))" ] || { echo "$NEW is not newer than $OLD"; exit 1; }
+      - name: Check the pin layout
+        run: |
+          set -euo pipefail
+          COUNT=$(grep -c '^pytest==' requirements-dev.txt)
+          [ "$COUNT" = "1" ] || { echo "expected exactly one pytest pin in requirements-dev.txt, found $COUNT"; exit 1; }
+          grep -q "^pytest==${OLD}\$" requirements-dev.txt || { echo "pinned version moved since inventory; restart the run"; exit 1; }
+      - name: Apply the pin edit and publish the branch
+        run: |
+          set -euo pipefail
+          git config user.name "David Solis"
+          git config user.email "doze.inept.0n@icloud.com"
+          git checkout -b "$BRANCH" origin/main
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import sys
+          path = pathlib.Path("requirements-dev.txt")
+          text = path.read_text()
+          old = f"pytest=={os.environ['OLD']}"
+          new = f"pytest=={os.environ['NEW']}"
+          if text.count(old) != 1:
+              sys.exit(f"expected exactly one {old!r} line in requirements-dev.txt")
+          path.write_text(text.replace(old, new))
+          PY
+          # Post-edit guard: only the one pin line may change.
+          [ "$(git diff --name-only)" = "requirements-dev.txt" ] || { echo "unexpected files changed"; git diff --name-only; exit 1; }
+          [ "$(git diff -U0 | grep -c '^[+-].*pytest==')" = "2" ] || { echo "expected exactly one changed pin line"; exit 1; }
+          git add requirements-dev.txt
+          git commit -m "Update pytest to ${NEW}
+
+          Why: daily inventory found a newer pytest release
+          How: exact pin updated in requirements-dev.txt; the release was
+          installed and its version read back in the read-only inventory job
+          before publishing
+          Tags: None"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "$BRANCH is already published; nothing to push"
+          else
+            git push origin "$BRANCH"
+          fi
+          echo "pytest $OLD -> $NEW (branch $BRANCH)" >> "$GITHUB_STEP_SUMMARY"
