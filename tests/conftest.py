@@ -103,6 +103,12 @@ def git(repo, *args, identity=(NAME, EMAIL)):
     return result.stdout
 
 
+@pytest.fixture(autouse=True)
+def credit_identity(monkeypatch):
+    monkeypatch.setenv("CREDIT_IDENTITY", OWNER_ID)
+    return OWNER_ID
+
+
 @pytest.fixture
 def repo(tmp_path):
     path = tmp_path / "repo"

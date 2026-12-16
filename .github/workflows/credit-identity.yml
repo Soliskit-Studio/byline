@@ -22,6 +22,9 @@ jobs:
         timeout-minutes: 8
         env:
           CREDIT_CHECK_TOKEN: ${{ github.token }}
+          # The required author and committer, as "Name <email>". The audit
+          # fails closed when this repository variable is not set.
+          CREDIT_IDENTITY: ${{ vars.CREDIT_IDENTITY }}
         shell: python
         run: |
           import hashlib
@@ -60,8 +63,8 @@ jobs:
               all(re.fullmatch(r"[0-9a-f]{40}", x) for x in (base, head)), "invalid exact SHA"
           )
           PINS = {
-              "strict_guard.py": "dd5a73030578a4c3035833e2abbc98fda888b84c125e629c7baf4c7a0f1c9513",
-              "publication_gate.py": "79b9ed4c39dc186864fc02a87c4a3a502ef8d8085fcbaff5db1b50ac1bd3a503",
+              "strict_guard.py": "1806979d2a571bf70b78385a2a7974c48cc2105579f74da62f73597f633bcff4",
+              "publication_gate.py": "15d8fb91c993b855eea0e7a9eded5140f0927d484ca7de436c0641978a4c2fb7",
               "hook_entry.py": "6566b27bf6b50ec0d302ba69270a2d18a1cead0402f9e4a61b05748dfe1d5035",
           }
 
@@ -121,6 +124,10 @@ jobs:
                   and response["conclusion"] == conclusion,
                   "check update mismatch",
               )
+              # Tells the step below that this step closed the check, so a
+              # read that lags behind this update cannot reopen it as failed
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("closed=true\n")
 
 
           try:
@@ -265,7 +272,7 @@ jobs:
               finish("success")
 
       - name: Close a check the audit step left open
-        if: always() && steps.audit.outputs.check_id != ''
+        if: always() && steps.audit.outputs.check_id != '' && steps.audit.outputs.closed != 'true'
         timeout-minutes: 1
         env:
           CREDIT_CHECK_TOKEN: ${{ github.token }}
@@ -320,8 +327,8 @@ jobs:
               and check["app"]["id"] == 15368,
               "unexpected check identity",
           )
-          # A finished audit closed its own check; only one that was stopped
-          # part way is still open
+          # This step runs only when the audit step did not record that it
+          # closed the check, so the check was stopped part way and is still open
           if check["status"] != "completed":
               response = api(
                   "PATCH",

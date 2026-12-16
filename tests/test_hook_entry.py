@@ -63,3 +63,11 @@ def test_pre_push_rejects_malformed_record(monkeypatch, repo):
 def test_pre_push_no_new_objects_passes(monkeypatch, repo):
     line = ("refs/heads/feature " + "0" * 40 + " refs/heads/feature " + "1" * 40 + "\n").encode()
     assert run_hook(monkeypatch, ["pre-push", "--repo", str(repo)], line) == 0
+
+
+def test_pre_push_fails_closed_without_identity(monkeypatch, repo, commit_file, capsys):
+    tip = commit_file(repo, "a.txt", "one", "Add a file")
+    monkeypatch.delenv("CREDIT_IDENTITY")
+    line = ("refs/heads/feature " + tip + " refs/heads/feature " + "0" * 40 + "\n").encode()
+    assert run_hook(monkeypatch, ["pre-push", "--repo", str(repo)], line) == 1
+    assert "CREDIT_IDENTITY must be set" in capsys.readouterr().out

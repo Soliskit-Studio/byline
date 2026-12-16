@@ -2,7 +2,7 @@
 
 The canonical home of the shared commit-identity guard and PR gate machinery for the Soliskit Studio repositories.
 
-- `.credit-guard/strict_guard.py` audits every reachable commit for the required author and committer identity. `publication_gate.py` is its pinned input.
+- `.credit-guard/strict_guard.py` audits every reachable commit for the required author and committer identity, which it reads from the `CREDIT_IDENTITY` environment variable. The Credit workflow sets it from the `CREDIT_IDENTITY` repository variable, as `Name <email>`, and the audit fails closed without it. `publication_gate.py` holds the commit message credit rules and is its pinned input.
 - `.github/scripts/check_pr_title.py` and `check_pr_description.py` are the PR title and description checkers, with their trusted-base adapters `run_title_check.py` and `run_check.py`.
 - `.github/credit-owner.json` lists the accounts allowed to own this repository.
 - `.credit-guard/hook_entry.py` remains pinned by the required Credit workflow. No repository Git hook installs or runs it.
