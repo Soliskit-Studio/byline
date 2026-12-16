@@ -8,8 +8,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push keeps its own run: each push lands in its own group and is never
+  # canceled, so every main push gets a completed result. Pull request runs
+  # share a per-PR group and still replace each other.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'push' && format('-{0}', github.event.after) || '' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   line-endings:
