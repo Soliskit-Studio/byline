@@ -100,6 +100,74 @@ def test_unchanged_prompt_rejected():
 
 
 def test_multiple_errors_accumulate():
-    errors = check(make_body(what="```\ncode\n```", class_lines="* [ ] **Bug Fix:** x."))
+    errors = check(
+        make_body(what="```\ncode\n```", class_lines="* [ ] **Bug Fix:** x.")
+    )
     assert "Code fences are not supported in the required description." in errors
     assert "Select one or more recognized classes." in errors
+
+
+def test_no_class_needed_requires_class_for_both_shared_paths():
+    body = make_body(class_lines="* [x] **No Class Needed:** docs only.")
+    for path in ("public/page.html", "tests/test_gate.py"):
+        errors = check_pr_description.check(body, [path], TEMPLATE)
+        assert any(path in error for error in errors)
+    assert check_pr_description.check(body, ["docs/notes.md"], TEMPLATE) == []
+
+
+def change_body(evidence=True):
+    body = make_body(class_lines="* [x] **Test Change:** gate coverage.")
+    if evidence:
+        body += "* **Requirement or contract:** REQ-01 exact head.\n* **Related tests:** tests/test_gate.py\n"
+    return body
+
+
+def test_test_change_accepts_test_only_and_configured_paths():
+    policy = {
+        "test_prefixes": ["test/"],
+        "test_files": [".github/scripts/test_gates.py"],
+    }
+    paths = ("tests/test_gate.py", "test/gate.test.js", ".github/scripts/test_gates.py")
+    assert check_pr_description.check(change_body(), paths, TEMPLATE, policy) == []
+
+
+def test_test_change_rejects_empty_or_mixed_paths_and_other_class():
+    for paths in ((), ("tests/test_gate.py", "src/main.js"), ("public/test.js",)):
+        assert (
+            "Test Change must stand alone and change only test paths."
+            in check_pr_description.check(change_body(), paths, TEMPLATE)
+        )
+    assert (
+        "Test Change must stand alone and change only test paths."
+        in check_pr_description.check(
+            change_body().replace(
+                "## Review questions",
+                "* [x] **Refactor:** mixed.\n\n## Review questions",
+            ),
+            ("tests/test_gate.py",),
+            TEMPLATE,
+        )
+    )
+
+
+def test_test_change_requires_both_specific_answers():
+    errors = check_pr_description.check(
+        change_body(False), ("tests/test_gate.py",), TEMPLATE
+    )
+    assert errors == [
+        "Name the requirement or contract for Test Change.",
+        "Name the related tests for Test Change.",
+    ]
+    assert check_pr_description.check(
+        change_body().replace("REQ-01 exact head.", "N/A"),
+        ("tests/test_gate.py",),
+        TEMPLATE,
+    )
+
+
+def test_previous_prompt_remains_invalid():
+    body = make_body().replace(
+        "no, callers see the same responses.",
+        "Does this change what visitors see or do? If so, which tests changed in the same commit?",
+    )
+    assert "Replace the Behavior prompt with an answer." in check(body)
