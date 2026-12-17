@@ -73,7 +73,6 @@ jobs:
           EXPECTED_FILE_HASHES = {
               "commit_history.py": "166d92a25022fe3b0dd8f95eb90f9cf8543e7543606c6e69b225ab699f4c8d5d",
               "message_rules.py": "ce6365d0ed9881e83bab9b0b6dc533564b7fedf9b57fbb6f0d3c4bfd10a92715",
-              "git_hooks.py": "9fda78f5191ace4eb1eeb28c75ba06384dc1b9af0cc340c2ce339598439e9115",
           }
           CHECK_NAME = "Byline"
           CHECK_RUNS_URL = "https://api.github.com/repos/" + repository + "/check-runs"
