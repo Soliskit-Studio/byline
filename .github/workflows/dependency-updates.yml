@@ -14,7 +14,7 @@ name: Dependency updates
 # events triggered by GITHUB_TOKEN do not start new workflow runs (the
 # exceptions are workflow_dispatch and repository_dispatch, plus
 # approval-required runs for token-created pull requests), so the branch
-# push starts no checks of its own, not even Credit. Branches are picked up
+# push starts no checks of its own, not even Byline. Branches are picked up
 # and opened as pull requests by the repository owner's automation, and the
 # full pull_request check gate runs natively on that event.
 #

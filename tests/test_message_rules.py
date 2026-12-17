@@ -1,14 +1,14 @@
 import pytest
 
-import publication_gate as gate
+import message_rules
 
 
-def test_full_message_accepts_plain_fields():
-    gate.full_message(b"Why: add\n\nHow: edit\n\nTags: None\n")
+def test_verify_message_accepts_plain_fields():
+    message_rules.verify_message(b"Why: add\n\nHow: edit\n\nTags: None\n")
 
 
-def test_full_message_accepts_plain_prose():
-    gate.full_message(b"Add the thing\n")
+def test_verify_message_accepts_plain_prose():
+    message_rules.verify_message(b"Add the thing\n")
 
 
 @pytest.mark.parametrize(
@@ -27,33 +27,33 @@ def test_full_message_accepts_plain_prose():
         b"Send replies to owner@example.com\n",
     ],
 )
-def test_full_message_accepts_ordinary_prose(message):
-    gate.full_message(message)
+def test_verify_message_accepts_ordinary_prose(message):
+    message_rules.verify_message(message)
 
 
-def test_full_message_rejects_empty():
-    with pytest.raises(gate.StopForReview, match="empty or ambiguous"):
-        gate.full_message(b"  \n")
+def test_verify_message_rejects_empty():
+    with pytest.raises(message_rules.MessageNeedsReview, match="empty or ambiguous"):
+        message_rules.verify_message(b"  \n")
 
 
-def test_full_message_rejects_nul():
-    with pytest.raises(gate.StopForReview, match="empty or ambiguous"):
-        gate.full_message(b"add\0\n")
+def test_verify_message_rejects_nul():
+    with pytest.raises(message_rules.MessageNeedsReview, match="empty or ambiguous"):
+        message_rules.verify_message(b"add\0\n")
 
 
-def test_full_message_rejects_credit_marker():
-    with pytest.raises(gate.StopForReview, match="credit marker"):
-        gate.full_message(b"Add\n\nCo-authored-by: helper\n")
+def test_verify_message_rejects_credit_marker():
+    with pytest.raises(message_rules.MessageNeedsReview, match="credit marker"):
+        message_rules.verify_message(b"Add\n\nCo-authored-by: helper\n")
 
 
-def test_full_message_rejects_marker_after_field_unwrap():
-    with pytest.raises(gate.StopForReview, match="credit marker"):
-        gate.full_message(b"Why: Reviewed-by: helper\n")
+def test_verify_message_rejects_marker_after_field_unwrap():
+    with pytest.raises(message_rules.MessageNeedsReview, match="credit marker"):
+        message_rules.verify_message(b"Why: Reviewed-by: helper\n")
 
 
-def test_full_message_rejects_unrecognized_field():
-    with pytest.raises(gate.StopForReview, match="unrecognized message field"):
-        gate.full_message(b"Add\n\nCustom-Field: value\n")
+def test_verify_message_rejects_unrecognized_field():
+    with pytest.raises(message_rules.MessageNeedsReview, match="unrecognized message field"):
+        message_rules.verify_message(b"Add\n\nCustom-Field: value\n")
 
 
 @pytest.mark.parametrize(
@@ -79,12 +79,12 @@ def test_full_message_rejects_unrecognized_field():
         (b"Add\n\nSee 12345+u@users.noreply.github.com\n", "no-reply address"),
     ],
 )
-def test_full_message_rejects_credit_shapes(message, reason):
-    with pytest.raises(gate.StopForReview, match=reason):
-        gate.full_message(message)
+def test_verify_message_rejects_credit_shapes(message, reason):
+    with pytest.raises(message_rules.MessageNeedsReview, match=reason):
+        message_rules.verify_message(message)
 
 
-def test_full_message_rejects_excessive_nesting():
+def test_verify_message_rejects_excessive_nesting():
     line = ("Why: " * 25 + "done").encode() + b"\n"
-    with pytest.raises(gate.StopForReview, match="excessive nested fields"):
-        gate.full_message(line)
+    with pytest.raises(message_rules.MessageNeedsReview, match="excessive nested fields"):
+        message_rules.verify_message(line)

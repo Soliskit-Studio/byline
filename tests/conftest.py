@@ -6,15 +6,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / ".github" / "scripts"
-GUARD = ROOT / ".credit-guard"
-for path in (str(SCRIPTS), str(GUARD)):
+RULES_DIRECTORY = ROOT / ".byline"
+for path in (str(SCRIPTS), str(RULES_DIRECTORY)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
 GIT = "/usr/bin/git"
 NAME = "David Solis"
 EMAIL = "doze.inept.0n@icloud.com"
-OWNER_ID = NAME + " <" + EMAIL + ">"
+EXPECTED_IDENTITY = NAME + " <" + EMAIL + ">"
 GOOD_MESSAGE = b"Why: add the thing\n\nHow: by editing\n\nTags: None\n"
 
 TEMPLATE = (
@@ -104,9 +104,9 @@ def git(repo, *args, identity=(NAME, EMAIL)):
 
 
 @pytest.fixture(autouse=True)
-def credit_identity(monkeypatch):
-    monkeypatch.setenv("CREDIT_IDENTITY", OWNER_ID)
-    return OWNER_ID
+def byline_identity(monkeypatch):
+    monkeypatch.setenv("BYLINE_IDENTITY", EXPECTED_IDENTITY)
+    return EXPECTED_IDENTITY
 
 
 @pytest.fixture
@@ -136,7 +136,7 @@ def commit_file():
 def raw_commit(tree, parents=(), ident=None, message=GOOD_MESSAGE,
                ts=b"1700000000 +0000", headers_after_committer=()):
     if ident is None:
-        ident = OWNER_ID.encode()
+        ident = EXPECTED_IDENTITY.encode()
     if isinstance(tree, str):
         tree = tree.encode()
     lines = [b"tree " + tree]
