@@ -2,8 +2,6 @@
   "source_commit": null,
   "test_prefixes": ["tests/"],
   "test_files": [],
-  "code_prefixes": [".byline/", ".github/scripts/"],
-  "code_files": [
-    ".github/pull_request_template.md"
-  ]
+  "code_prefixes": [".byline/"],
+  "code_files": []
 }

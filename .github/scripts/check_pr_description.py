@@ -12,7 +12,16 @@ CLASSES = (
     "No Class Needed",
 )
 
-WORKFLOW_PREFIX = ".github/workflows/"
+# The gate's own files always count as code, listed or not: workflows, the
+# checker scripts, the template, and the files that set the policy and owners
+GATE_PREFIXES = (".github/workflows/", ".github/scripts/")
+GATE_FILES = frozenset(
+    {
+        ".github/description-policy.json",
+        ".github/pull_request_template.md",
+        ".github/repository-owners.json",
+    }
+)
 POLICY_FIELDS = frozenset(
     {"test_prefixes", "test_files", "code_prefixes", "code_files"}
 )
@@ -122,17 +131,17 @@ def path_matchers(policy):
     code_files = frozenset(policy["code_files"])
 
     def is_code(path):
-        # Workflows always count as code, listed or not
         return (
-            path.startswith(WORKFLOW_PREFIX)
+            path.startswith(GATE_PREFIXES)
+            or path in GATE_FILES
             or path.startswith(code_prefixes)
             or path in code_files
         )
 
-    # A test path may not overlap a workflow or any code path, in either
+    # A test path may not overlap a gate path or any code path, in either
     # direction, or Test Change could change them
     test_paths = ("tests/", *policy["test_prefixes"], *policy["test_files"])
-    guarded = (WORKFLOW_PREFIX, *code_prefixes, *code_files)
+    guarded = (*GATE_PREFIXES, *GATE_FILES, *code_prefixes, *code_files)
     if any(
         test == path
         or (path.endswith("/") and test.startswith(path))
@@ -140,7 +149,7 @@ def path_matchers(policy):
         for test in test_paths
         for path in guarded
     ):
-        raise ValueError("Test paths cannot be workflows or code paths.")
+        raise ValueError("Test paths cannot be gate or code paths.")
     test_prefixes = ("tests/", *policy["test_prefixes"])
     test_files = frozenset(policy["test_files"])
 

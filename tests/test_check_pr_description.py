@@ -152,6 +152,8 @@ def test_no_class_needed_without_a_policy_still_guards_tests():
         {"test_prefixes": ["app/"], "code_prefixes": ["app/view/"]},
         {"test_files": [".github/workflows/test.yml"]},
         {"test_prefixes": [".github/workflows/"]},
+        {"test_files": [".github/description-policy.json"]},
+        {"test_prefixes": [".github/scripts/"]},
         {"test_prefixes": [".github/"]},
         {"test_prefixes": ["src/app/"]},
         {"test_files": ["index.js"], "code_files": ["index.js"]},
@@ -298,3 +300,29 @@ def test_no_class_needed_refuses_an_unlisted_workflow(policy, workflow):
     body = make_body(class_lines="* [x] **No Class Needed:** workflow only.")
     errors = check_pr_description.check(body, [workflow], TEMPLATE, policy)
     assert any("No Class Needed" in error for error in errors)
+
+
+@pytest.mark.parametrize("policy", [None, CODE_POLICY])
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".github/description-policy.json",
+        ".github/repository-owners.json",
+        ".github/pull_request_template.md",
+        ".github/scripts/run_check.py",
+    ],
+)
+def test_no_class_needed_refuses_the_gate_files(policy, path):
+    body = make_body(class_lines="* [x] **No Class Needed:** policy only.")
+    errors = check_pr_description.check(body, [path], TEMPLATE, policy)
+    assert any("No Class Needed" in error for error in errors)
+
+
+@pytest.mark.parametrize("policy", [None, CODE_POLICY])
+def test_test_change_refuses_the_description_policy(policy):
+    tests_only = check_pr_description.check(
+        change_body(), ["tests/test_gate.py"], TEMPLATE, policy
+    )
+    paths = ("tests/test_gate.py", ".github/description-policy.json")
+    assert not tests_only
+    assert check_pr_description.check(change_body(), paths, TEMPLATE, policy)
