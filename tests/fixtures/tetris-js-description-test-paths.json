@@ -1,4 +1,6 @@
 {
   "test_prefixes": ["test/", "e2e/", "delivery-e2e/", "delivery-checks/"],
-  "test_files": [".github/scripts/test_gates.py", ".github/scripts/test_run_title_check.py"]
+  "test_files": [],
+  "code_prefixes": ["public/", "scripts/"],
+  "code_files": ["index.js"]
 }

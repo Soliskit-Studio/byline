@@ -19,7 +19,11 @@ def test_workflow_posts_early_status_and_loads_only_trusted_main(
     workflow, load_fails, tmp_path, monkeypatch
 ):
     content = (ROOT / ".github" / "workflows" / workflow).read_text()
-    script = re.search(r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL)[1]
+    (script,) = [
+        script
+        for script in re.findall(r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL)
+        if "'context': 'PR description'" in script
+    ]
     script = textwrap.dedent(script)
     load_script = runpy.run_path
     monkeypatch.chdir(tmp_path)
@@ -70,3 +74,21 @@ def test_workflow_posts_early_status_and_loads_only_trusted_main(
         assert calls[-1] == "run-checker"
         assert ".github/description-policy.json" in calls
     assert calls[:2] == ["pending", "read-main"]
+
+
+def title_scripts():
+    scripts = []
+    for workflow in ("pr-title.yml", "pr-metadata-recovery.yml"):
+        content = (ROOT / ".github" / "workflows" / workflow).read_text()
+        for script in re.findall(r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL):
+            if "'context': 'PR title'" in script:
+                scripts.append(script)
+    return scripts
+
+
+def test_title_check_runs_on_events_and_in_recovery():
+    scripts = title_scripts()
+    assert len(scripts) == 2
+    for script in scripts:
+        assert "runpy.run_path('run_title_check.py')" in script
+        assert "'.github/scripts/check_pr_title.py': 'check_pr_title.py'" in script

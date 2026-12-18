@@ -25,7 +25,8 @@ name: Dependency updates
 # DEP_UPDATE_PUSH_TOKEN secret is needed here.
 on:
   schedule:
-    - cron: "27 16 * * *"
+    - cron: "27 8 * * *" # 8:27 AM Los Angeles time
+      timezone: "America/Los_Angeles"
   workflow_dispatch:
 
 permissions:

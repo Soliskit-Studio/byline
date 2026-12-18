@@ -48,7 +48,10 @@ def test_tetris_runtime_or_workflow_files_do_not_accept_test_change(path):
     )
 
 
-@pytest.mark.parametrize("path", ["public/script.js", "tests/test_game.js"])
-def test_expanded_test_paths_do_not_weaken_no_class_needed(path):
+@pytest.mark.parametrize(
+    "path",
+    ["public/script.js", "scripts/build-release.mjs", "index.js", "e2e/game.spec.js"],
+)
+def test_tetris_code_and_test_paths_need_a_class(path):
     body = make_body(class_lines="* [x] **No Class Needed:** docs only.")
     assert check(body, (path,), TEMPLATE, POLICY)

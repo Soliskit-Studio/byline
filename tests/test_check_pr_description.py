@@ -109,12 +109,62 @@ def test_multiple_errors_accumulate():
     assert "Select one or more recognized classes." in errors
 
 
-def test_no_class_needed_requires_class_for_both_shared_paths():
+CODE_POLICY = {
+    "test_prefixes": ["test/"],
+    "test_files": ["checks/test_gate.py"],
+    "code_prefixes": ["src/", "app/"],
+    "code_files": ["index.js"],
+}
+
+
+def test_no_class_needed_requires_class_for_code_and_test_paths():
     body = make_body(class_lines="* [x] **No Class Needed:** docs only.")
-    for path in ("public/page.html", "tests/test_gate.py"):
-        errors = check_pr_description.check(body, [path], TEMPLATE)
+    for path in (
+        "src/main.js",
+        "app/view.swift",
+        "index.js",
+        "tests/test_gate.py",
+        "test/gate.test.js",
+        "checks/test_gate.py",
+    ):
+        errors = check_pr_description.check(body, [path], TEMPLATE, CODE_POLICY)
         assert any(path in error for error in errors)
-    assert check_pr_description.check(body, ["docs/notes.md"], TEMPLATE) == []
+    for path in ("docs/notes.md", "public/page.html", "src-notes.md", "index.json"):
+        assert check_pr_description.check(body, [path], TEMPLATE, CODE_POLICY) == []
+
+
+def test_no_class_needed_without_a_policy_still_guards_tests():
+    body = make_body(class_lines="* [x] **No Class Needed:** docs only.")
+    assert check_pr_description.check(body, ["tests/test_gate.py"], TEMPLATE)
+    assert check_pr_description.check(body, ["src/main.js"], TEMPLATE) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"code_prefixes": None},
+        {"code_prefixes": ["src"]},
+        {"code_files": ["src/"]},
+        {"code_prefixes": ["src/", "src/"]},
+        {"code_files": ["../index.js"]},
+        {"test_prefixes": ["src/tests/"]},
+        {"test_files": ["src/test_main.py"]},
+        {"test_prefixes": ["app/"], "code_prefixes": ["app/view/"]},
+        {"test_files": [".github/workflows/test.yml"]},
+        {"test_prefixes": [".github/workflows/"]},
+    ],
+)
+def test_invalid_policy_paths_rejected(change):
+    body = make_body()
+    with pytest.raises(ValueError):
+        check_pr_description.check(body, ["docs/a.md"], TEMPLATE, CODE_POLICY | change)
+
+
+def test_policy_needs_every_path_field():
+    policy = dict(CODE_POLICY)
+    del policy["code_files"]
+    with pytest.raises(ValueError, match="fields"):
+        check_pr_description.check(make_body(), ["docs/a.md"], TEMPLATE, policy)
 
 
 def change_body(evidence=True):
@@ -127,9 +177,11 @@ def change_body(evidence=True):
 def test_test_change_accepts_test_only_and_configured_paths():
     policy = {
         "test_prefixes": ["test/"],
-        "test_files": [".github/scripts/test_gates.py"],
+        "test_files": ["checks/test_gates.py"],
+        "code_prefixes": ["src/"],
+        "code_files": [],
     }
-    paths = ("tests/test_gate.py", "test/gate.test.js", ".github/scripts/test_gates.py")
+    paths = ("tests/test_gate.py", "test/gate.test.js", "checks/test_gates.py")
     assert check_pr_description.check(change_body(), paths, TEMPLATE, policy) == []
 
 

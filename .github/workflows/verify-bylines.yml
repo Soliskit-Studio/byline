@@ -87,6 +87,8 @@ jobs:
           CHECK_RUNS_URL = "https://api.github.com/repos/" + repository + "/check-runs"
           CALLER_PATH = ".github/workflows/byline.yml"
           SHARED_WORKFLOW_PATH = ".github/workflows/verify-bylines.yml"
+          POLICY_PATH = ".github/description-policy.json"
+          PIN_PATTERN = rb"/byline/\.github/workflows/verify-bylines\.yml@([0-9a-f]{40})\n"
 
 
           def caller_workflow(pin):
@@ -252,10 +254,7 @@ jobs:
                   if head_caller != base_caller:
                       # A changed caller must be this caller with its pin moved to a
                       # commit on Byline's main that has this shared workflow
-                      pin = re.search(
-                          rb"/byline/\.github/workflows/verify-bylines\.yml@([0-9a-f]{40})\n",
-                          head_caller,
-                      )
+                      pin = re.search(PIN_PATTERN, head_caller)
                       require(
                           pin and head_caller == caller_workflow(pin[1].decode()),
                           "identity check changes require separate trusted bootstrap review",
@@ -277,6 +276,17 @@ jobs:
                               "the new pin must be a commit on Byline's main with the shared workflow",
                           )
                       print("Byline: caller pin moves to " + pin, flush=True)
+                  # The caller's pin and the description policy's source_commit
+                  # name one Byline release, so a pull request moves both together
+                  head_pin = re.search(PIN_PATTERN, head_caller)
+                  head_policy = json.loads(run_git("show", head + ":" + POLICY_PATH))
+                  require(
+                      head_pin
+                      and isinstance(head_policy, dict)
+                      and head_policy.get("source_commit") == head_pin[1].decode(),
+                      "the caller pin and the description policy's source_commit "
+                      "must name the same Byline commit",
+                  )
                   trusted_rules = byline_clone / ".byline"
                   require(
                       (trusted_rules / "commit_history.py").is_file(),

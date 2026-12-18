@@ -173,3 +173,11 @@ def test_runs_for_one_pull_request_wait_for_each_other():
         "      cancel-in-progress: false\n"
     ) in job + "\n"
     assert text.count("concurrency:") == 1
+
+
+def test_caller_pin_and_description_source_commit_must_match():
+    namespace_script = step_scripts()[0]
+    assert 'POLICY_PATH = ".github/description-policy.json"' in namespace_script
+    assert "head_pin = re.search(PIN_PATTERN, head_caller)" in namespace_script
+    assert 'run_git("show", head + ":" + POLICY_PATH)' in namespace_script
+    assert 'head_policy.get("source_commit") == head_pin[1].decode()' in namespace_script

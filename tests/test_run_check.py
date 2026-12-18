@@ -107,7 +107,13 @@ def test_rename_out_of_guarded_folder_still_requires_class():
             }
         ],
     )
-    errors = run_check.run(api, REPO, 5, TEMPLATE, HEAD)
+    policy = {
+        "test_prefixes": [],
+        "test_files": [],
+        "code_prefixes": ["public/"],
+        "code_files": [],
+    }
+    errors = run_check.run(api, REPO, 5, TEMPLATE, HEAD, policy=policy)
     assert any("public/file.md" in error for error in errors)
     assert api.statuses()[-1][1]["state"] == "failure"
 
