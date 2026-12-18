@@ -288,3 +288,13 @@ def test_a_code_file_name_that_starts_another_test_file_is_not_an_overlap():
 def test_test_change_refuses_workflows_even_without_a_policy():
     paths = ("tests/test_gate.py", ".github/workflows/test.yml")
     assert check_pr_description.check(change_body(), paths, TEMPLATE)
+
+
+@pytest.mark.parametrize("policy", [None, CODE_POLICY])
+@pytest.mark.parametrize(
+    "workflow", [".github/workflows/pr-title.yml", ".github/workflows/new.yml"]
+)
+def test_no_class_needed_refuses_an_unlisted_workflow(policy, workflow):
+    body = make_body(class_lines="* [x] **No Class Needed:** workflow only.")
+    errors = check_pr_description.check(body, [workflow], TEMPLATE, policy)
+    assert any("No Class Needed" in error for error in errors)

@@ -4,7 +4,6 @@
   "test_files": [],
   "code_prefixes": [".byline/", ".github/scripts/"],
   "code_files": [
-    ".github/pull_request_template.md",
-    ".github/workflows/verify-bylines.yml"
+    ".github/pull_request_template.md"
   ]
 }

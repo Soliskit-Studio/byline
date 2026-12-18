@@ -122,7 +122,12 @@ def path_matchers(policy):
     code_files = frozenset(policy["code_files"])
 
     def is_code(path):
-        return path.startswith(code_prefixes) or path in code_files
+        # Workflows always count as code, listed or not
+        return (
+            path.startswith(WORKFLOW_PREFIX)
+            or path.startswith(code_prefixes)
+            or path in code_files
+        )
 
     # A test path may not overlap a workflow or any code path, in either
     # direction, or Test Change could change them
@@ -209,12 +214,7 @@ def check(body, changed_paths, template, policy=None):
         if "Test Change" in selected and (
             len(selected) != 1
             or not paths
-            or not all(
-                is_test(path)
-                and not is_code(path)
-                and not path.startswith(WORKFLOW_PREFIX)
-                for path in paths
-            )
+            or not all(is_test(path) and not is_code(path) for path in paths)
         ):
             errors.append("Test Change must stand alone and change only test paths.")
     review = section(body, "Review questions")
