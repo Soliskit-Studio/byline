@@ -87,3 +87,78 @@ def test_pin_pattern_reads_the_pin_back_from_the_caller():
     match = re.search(pin_pattern(), caller)
     assert match and match[1].decode() == PIN
     assert re.search(pin_pattern(), caller.replace(PIN.encode(), b"main")) is None
+
+
+HEAD = "1" * 40
+BASE = "2" * 40
+BYLINE_TIP = "3" * 40
+
+
+def complete_check_namespace(tmp_path, monkeypatch):
+    """complete_check and the module-level names it reads, with the GitHub API faked."""
+    tree = ast.parse(step_scripts()[0])
+    wanted = [
+        node
+        for node in tree.body
+        if (isinstance(node, ast.FunctionDef) and node.name == "complete_check")
+        or (
+            isinstance(node, ast.Assign)
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "byline_tip"
+        )
+    ]
+    sent = []
+
+    def request_check_runs(method, path, payload):
+        sent.append(payload)
+        return {"head_sha": HEAD, "app": {"id": 15368}, "conclusion": payload["conclusion"]}
+
+    def require(condition, reason):
+        assert condition, reason
+
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output"))
+    namespace = {
+        "head": HEAD,
+        "base": BASE,
+        "check_run_id": 1,
+        "request_check_runs": request_check_runs,
+        "require": require,
+        "os": __import__("os"),
+        "time": __import__("time"),
+    }
+    exec(compile(ast.Module(body=wanted, type_ignores=[]), str(WORKFLOW), "exec"), namespace)
+    return namespace, sent
+
+
+def test_check_summary_records_the_byline_commit_that_decided(tmp_path, monkeypatch):
+    namespace, sent = complete_check_namespace(tmp_path, monkeypatch)
+    namespace["byline_tip"] = BYLINE_TIP
+    namespace["complete_check"]("success")
+    summary = sent[0]["output"]["summary"]
+    assert summary == "head=" + HEAD + " base=" + BASE + " byline=" + BYLINE_TIP
+
+
+def test_check_summary_says_none_when_stopped_before_the_byline_clone(tmp_path, monkeypatch):
+    namespace, sent = complete_check_namespace(tmp_path, monkeypatch)
+    namespace["complete_check"]("failure")
+    assert sent[0]["output"]["summary"].endswith(" byline=none")
+
+
+def test_the_byline_tip_is_set_where_the_summary_can_read_it():
+    # Inside a function, the clone's tip would never reach complete_check
+    tree = ast.parse(step_scripts()[0])
+    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)]
+    nested = {
+        id(inner)
+        for function in functions
+        for inner in ast.walk(function)
+        if isinstance(inner, ast.Assign)
+    }
+    assignments = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "byline_tip" for t in node.targets)
+    ]
+    assert len(assignments) == 2
+    assert not any(id(node) in nested for node in assignments)

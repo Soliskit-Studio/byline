@@ -155,7 +155,7 @@ jobs:
                       "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                       "output": {
                           "title": "Byline",
-                          "summary": "head=" + head + " base=" + base,
+                          "summary": "head=" + head + " base=" + base + " byline=" + byline_tip,
                       },
                   },
               )
@@ -171,6 +171,9 @@ jobs:
                   output.write("check_is_complete=true\n")
 
 
+          # The summary keeps the Byline commit whose rules decided, after the job
+          # log expires. It stays "none" if verification stops before the clone
+          byline_tip = "none"
           try:
               environment = {
                   name: value for name, value in os.environ.items() if not name.startswith("GIT_")
