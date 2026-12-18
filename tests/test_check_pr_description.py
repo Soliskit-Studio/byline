@@ -152,6 +152,11 @@ def test_no_class_needed_without_a_policy_still_guards_tests():
         {"test_prefixes": ["app/"], "code_prefixes": ["app/view/"]},
         {"test_files": [".github/workflows/test.yml"]},
         {"test_prefixes": [".github/workflows/"]},
+        {"test_prefixes": [".github/"]},
+        {"test_prefixes": ["src/app/"]},
+        {"test_files": ["index.js"], "code_files": ["index.js"]},
+        {"code_prefixes": ["tests/helpers/"]},
+        {"code_files": ["tests/conftest.py"]},
     ],
 )
 def test_invalid_policy_paths_rejected(change):
@@ -267,3 +272,19 @@ def test_credit_line_in_review_answer_rejected():
 )
 def test_prose_about_credit_passes(what):
     assert check(make_body(what=what)) == []
+
+
+def test_a_code_file_name_that_starts_another_test_file_is_not_an_overlap():
+    policy = {
+        "test_prefixes": [],
+        "test_files": ["index.js.snap"],
+        "code_prefixes": [],
+        "code_files": ["index.js"],
+    }
+    paths = ("index.js.snap",)
+    assert check_pr_description.check(change_body(), paths, TEMPLATE, policy) == []
+
+
+def test_test_change_refuses_workflows_even_without_a_policy():
+    paths = ("tests/test_gate.py", ".github/workflows/test.yml")
+    assert check_pr_description.check(change_body(), paths, TEMPLATE)

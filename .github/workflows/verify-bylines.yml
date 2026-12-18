@@ -275,6 +275,29 @@ jobs:
                               == 0,
                               "the new pin must be a commit on Byline's main with the shared workflow",
                           )
+                      # Pins only move forward, so no repository can return to an
+                      # older shared check that lacks a newer rule
+                      base_pin = re.search(PIN_PATTERN, base_caller)
+                      require(
+                          base_pin
+                          and subprocess.run(
+                              [
+                                  "/usr/bin/git",
+                                  "-C",
+                                  str(byline_clone),
+                                  "merge-base",
+                                  "--is-ancestor",
+                                  base_pin[1].decode(),
+                                  pin,
+                              ],
+                              env=environment,
+                              stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL,
+                              timeout=10,
+                          ).returncode
+                          == 0,
+                          "the new pin must come after the current pin on Byline's main",
+                      )
                       print("Byline: caller pin moves to " + pin, flush=True)
                   # The caller's pin and the description policy's source_commit
                   # name one Byline release, so a pull request moves both together

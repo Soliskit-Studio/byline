@@ -12,6 +12,7 @@ CLASSES = (
     "No Class Needed",
 )
 
+WORKFLOW_PREFIX = ".github/workflows/"
 POLICY_FIELDS = frozenset(
     {"test_prefixes", "test_files", "code_prefixes", "code_files"}
 )
@@ -123,15 +124,16 @@ def path_matchers(policy):
     def is_code(path):
         return path.startswith(code_prefixes) or path in code_files
 
-    # A test path may not reach a workflow or any code path, or Test Change
-    # could change them
+    # A test path may not overlap a workflow or any code path, in either
+    # direction, or Test Change could change them
+    test_paths = ("tests/", *policy["test_prefixes"], *policy["test_files"])
+    guarded = (WORKFLOW_PREFIX, *code_prefixes, *code_files)
     if any(
-        path.startswith(".github/workflows/") or is_code(path)
-        for path in (*policy["test_prefixes"], *policy["test_files"])
-    ) or any(
-        code.startswith(prefix)
-        for prefix in policy["test_prefixes"]
-        for code in (*code_prefixes, *code_files)
+        test == path
+        or (path.endswith("/") and test.startswith(path))
+        or (test.endswith("/") and path.startswith(test))
+        for test in test_paths
+        for path in guarded
     ):
         raise ValueError("Test paths cannot be workflows or code paths.")
     test_prefixes = ("tests/", *policy["test_prefixes"])
@@ -205,7 +207,14 @@ def check(body, changed_paths, template, policy=None):
                 "this one changes " + ", ".join(code[:3]) + "."
             )
         if "Test Change" in selected and (
-            len(selected) != 1 or not paths or not all(map(is_test, paths))
+            len(selected) != 1
+            or not paths
+            or not all(
+                is_test(path)
+                and not is_code(path)
+                and not path.startswith(WORKFLOW_PREFIX)
+                for path in paths
+            )
         ):
             errors.append("Test Change must stand alone and change only test paths.")
     review = section(body, "Review questions")

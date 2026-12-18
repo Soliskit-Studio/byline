@@ -181,3 +181,14 @@ def test_caller_pin_and_description_source_commit_must_match():
     assert "head_pin = re.search(PIN_PATTERN, head_caller)" in namespace_script
     assert 'run_git("show", head + ":" + POLICY_PATH)' in namespace_script
     assert 'head_policy.get("source_commit") == head_pin[1].decode()' in namespace_script
+
+
+def test_a_changed_pin_must_come_after_the_current_pin():
+    script = step_scripts()[0]
+    changed = script.split("if head_caller != base_caller:", 1)[1]
+    changed = changed.split("head_pin = re.search", 1)[0]
+    assert "base_pin = re.search(PIN_PATTERN, base_caller)" in changed
+    ancestry = changed.index('"--is-ancestor",\n')
+    older = changed.index("base_pin[1].decode(),\n", ancestry)
+    assert changed.index("pin,\n", older) > older
+    assert "the new pin must come after the current pin" in changed
