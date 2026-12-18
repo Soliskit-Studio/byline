@@ -23,7 +23,7 @@ jobs:
         env:
           CHECK_RUN_TOKEN: ${{ github.token }}
           # The required author and committer, as "Name <email>". Verification
-          # stops when this repository variable is not set.
+          # stops when the organization variable is not set.
           BYLINE_IDENTITY: ${{ vars.BYLINE_IDENTITY }}
         shell: python
         run: |
