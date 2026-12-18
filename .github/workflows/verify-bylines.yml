@@ -22,6 +22,11 @@ jobs:
     name: Verify every commit
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One run at a time for each pull request. A newer run waits instead of
+    # canceling, so no run stops part way and two never post checks at once
+    concurrency:
+      group: byline-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     steps:
       - name: Verify every commit and report the result
         id: verify

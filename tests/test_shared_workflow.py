@@ -162,3 +162,14 @@ def test_the_byline_tip_is_set_where_the_summary_can_read_it():
     ]
     assert len(assignments) == 2
     assert not any(id(node) in nested for node in assignments)
+
+
+def test_runs_for_one_pull_request_wait_for_each_other():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    job = text.split("\n  verify-bylines:\n", 1)[1].split("\n    steps:\n", 1)[0]
+    assert (
+        "\n    concurrency:\n"
+        "      group: byline-${{ github.event.pull_request.number }}\n"
+        "      cancel-in-progress: false\n"
+    ) in job + "\n"
+    assert text.count("concurrency:") == 1
