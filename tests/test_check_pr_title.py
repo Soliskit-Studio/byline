@@ -7,9 +7,7 @@ def test_plain_title_passes():
 
 def test_leading_tag_fails():
     errors = check_pr_title.check("[CI] Fix the thing")
-    assert errors == [
-        'Start the title without a leading bracketed tag such as "[CI]".'
-    ]
+    assert errors == ['Start the title without a leading bracketed tag such as "[CI]".']
 
 
 def test_tag_later_in_title_passes():

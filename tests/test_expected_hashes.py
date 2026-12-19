@@ -7,7 +7,7 @@ import ast
 import hashlib
 import re
 
-from conftest import RULES_DIRECTORY, ROOT
+from conftest import ROOT, RULES_DIRECTORY
 
 
 def expected_file_hashes():
@@ -25,5 +25,7 @@ def test_every_rule_file_has_an_expected_hash():
 
 def test_expected_hashes_match_the_files():
     for file_name, expected_hash in expected_file_hashes().items():
-        actual_hash = hashlib.sha256((RULES_DIRECTORY / file_name).read_bytes()).hexdigest()
+        actual_hash = hashlib.sha256(
+            (RULES_DIRECTORY / file_name).read_bytes()
+        ).hexdigest()
         assert actual_hash == expected_hash, file_name

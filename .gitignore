@@ -1,1 +1,8 @@
+# Shared by every Soliskit Studio repo
+.DS_Store
 __pycache__/
+*.pyc
+.ruff_cache/
+.env
+.env.*
+!.env.example

@@ -21,7 +21,9 @@ def test_workflow_posts_early_status_and_loads_only_trusted_main(
     content = (ROOT / ".github" / "workflows" / workflow).read_text()
     (script,) = [
         script
-        for script in re.findall(r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL)
+        for script in re.findall(
+            r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL
+        )
         if "'context': 'PR description'" in script
     ]
     script = textwrap.dedent(script)
@@ -80,7 +82,9 @@ def title_scripts():
     scripts = []
     for workflow in ("pr-title.yml", "pr-metadata-recovery.yml"):
         content = (ROOT / ".github" / "workflows" / workflow).read_text()
-        for script in re.findall(r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL):
+        for script in re.findall(
+            r"python3 - <<'PY'\n(.*?)\n\s*PY\n", content, re.DOTALL
+        ):
             if "'context': 'PR title'" in script:
                 scripts.append(script)
     return scripts

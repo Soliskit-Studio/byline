@@ -5,8 +5,7 @@ The canonical home of the shared commit-identity rules and PR gate machinery for
 - `.byline/commit_history.py` verifies every reachable commit for the required author and committer identity, which it reads from the `BYLINE_IDENTITY` environment variable. The Byline workflow sets it from the `BYLINE_IDENTITY` organization variable, as `Name <email>`, and verification stops without it. `message_rules.py` holds the commit message rules. The workflow pins the hashes of both files.
 - `.github/scripts/check_pr_title.py` and `check_pr_description.py` are the PR title and description checkers, with their trusted-base adapters `run_title_check.py` and `run_check.py`. The description checker also refuses a tool or co-author credit line, judged by its shape as the commit rules judge one.
 - `.github/repository-owners.json` lists the accounts allowed to own this repository.
-- `tests/` holds the pytest suite for the gate Python. `.github/workflows/test.yml` runs it on every push and pull request.
-- `.github/workflows/line-endings.yml` fails on CRLF line endings.
+- `tests/` holds the pytest suite for the gate Python. `.github/workflows/test.yml` runs it on every push and pull request, after failing on CRLF line endings and running ruff.
 - `.github/workflows/byline.yml` produces the required check `Byline` for this repository.
 - `.github/workflows/verify-bylines.yml` is the shared Byline check that the other repositories call.
 

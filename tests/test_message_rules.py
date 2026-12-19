@@ -1,6 +1,5 @@
-import pytest
-
 import message_rules
+import pytest
 
 
 def test_verify_message_accepts_plain_fields():
@@ -52,7 +51,9 @@ def test_verify_message_rejects_marker_after_field_unwrap():
 
 
 def test_verify_message_rejects_unrecognized_field():
-    with pytest.raises(message_rules.MessageNeedsReview, match="unrecognized message field"):
+    with pytest.raises(
+        message_rules.MessageNeedsReview, match="unrecognized message field"
+    ):
         message_rules.verify_message(b"Add\n\nCustom-Field: value\n")
 
 
@@ -67,8 +68,7 @@ def test_verify_message_rejects_unrecognized_field():
         (b"Add\n\nTool-Session: abc123\n", "unrecognized message field"),
         (b"Add\n\nkey=value\n", "unrecognized message field"),
         (
-            "Add\n\n\N{ROBOT FACE} Generated with [A Tool](https://example.com)\n"
-            .encode(),
+            "Add\n\n\N{ROBOT FACE} Generated with [A Tool](https://example.com)\n".encode(),
             "tool credit footer",
         ),
         (b"Add\n\nMade with Some Tool\n", "tool credit footer"),
@@ -86,5 +86,7 @@ def test_verify_message_rejects_credit_shapes(message, reason):
 
 def test_verify_message_rejects_excessive_nesting():
     line = ("Why: " * 25 + "done").encode() + b"\n"
-    with pytest.raises(message_rules.MessageNeedsReview, match="excessive nested fields"):
+    with pytest.raises(
+        message_rules.MessageNeedsReview, match="excessive nested fields"
+    ):
         message_rules.verify_message(line)

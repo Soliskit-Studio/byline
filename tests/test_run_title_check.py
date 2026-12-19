@@ -1,5 +1,4 @@
 import pytest
-
 import run_title_check
 from conftest import FakeApi, make_pr
 
@@ -11,11 +10,13 @@ def title_api(pr=None, open_prs=None):
     pr = pr if pr is not None else make_pr(head=HEAD)
     if open_prs is None:
         open_prs = [{"number": pr["number"], "head": {"sha": HEAD}}]
-    return FakeApi([
-        ("GET", "/pulls?state=open", open_prs),
-        ("GET", "/pulls/" + str(pr["number"]), pr),
-        ("POST", "/statuses/", {"ok": True}),
-    ])
+    return FakeApi(
+        [
+            ("GET", "/pulls?state=open", open_prs),
+            ("GET", "/pulls/" + str(pr["number"]), pr),
+            ("POST", "/statuses/", {"ok": True}),
+        ]
+    )
 
 
 def test_good_title_posts_success():
@@ -80,11 +81,13 @@ def test_pr_changed_during_read_posts_error_and_raises():
     def changing(api):
         return next(versions)
 
-    api = FakeApi([
-        ("GET", "/pulls?state=open", [{"number": 5, "head": {"sha": HEAD}}]),
-        ("GET", "/pulls/5", changing),
-        ("POST", "/statuses/", {"ok": True}),
-    ])
+    api = FakeApi(
+        [
+            ("GET", "/pulls?state=open", [{"number": 5, "head": {"sha": HEAD}}]),
+            ("GET", "/pulls/5", changing),
+            ("POST", "/statuses/", {"ok": True}),
+        ]
+    )
     with pytest.raises(ValueError, match="changed"):
         run_title_check.run(api, REPO, 5, HEAD)
     assert api.statuses()[0][1]["state"] == "error"

@@ -61,8 +61,16 @@ def make_body(what="Adds the thing.", class_lines=None, answers=None):
     )
 
 
-def make_pr(number=5, head="a" * 40, state="open", title="Fix the thing",
-            body="", changed_files=1, base_ref="main", full_name="o/r"):
+def make_pr(
+    number=5,
+    head="a" * 40,
+    state="open",
+    title="Fix the thing",
+    body="",
+    changed_files=1,
+    base_ref="main",
+    full_name="o/r",
+):
     return {
         "number": number,
         "state": state,
@@ -89,8 +97,11 @@ class FakeApi:
         raise AssertionError("unexpected api call: " + method + " " + path)
 
     def statuses(self):
-        return [(path, payload) for method, path, payload in self.calls
-                if method == "POST" and "/statuses/" in path]
+        return [
+            (path, payload)
+            for method, path, payload in self.calls
+            if method == "POST" and "/statuses/" in path
+        ]
 
 
 def git(repo, *args, identity=(NAME, EMAIL)):
@@ -133,8 +144,14 @@ def commit_file():
     return _commit
 
 
-def raw_commit(tree, parents=(), ident=None, message=GOOD_MESSAGE,
-               ts=b"1700000000 +0000", headers_after_committer=()):
+def raw_commit(
+    tree,
+    parents=(),
+    ident=None,
+    message=GOOD_MESSAGE,
+    ts=b"1700000000 +0000",
+    headers_after_committer=(),
+):
     if ident is None:
         ident = EXPECTED_IDENTITY.encode()
     if isinstance(tree, str):

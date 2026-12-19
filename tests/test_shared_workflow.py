@@ -34,7 +34,10 @@ def verify_script_namespace(owner="Soliskit-Studio"):
         )
     ]
     namespace = {"owner": owner}
-    exec(compile(ast.Module(body=wanted, type_ignores=[]), str(WORKFLOW), "exec"), namespace)
+    exec(
+        compile(ast.Module(body=wanted, type_ignores=[]), str(WORKFLOW), "exec"),
+        namespace,
+    )
     return namespace
 
 
@@ -64,7 +67,12 @@ def test_caller_calls_this_workflow_at_the_pin_with_the_variable():
     assert namespace["SHARED_WORKFLOW_PATH"] == ".github/workflows/verify-bylines.yml"
     assert namespace["CALLER_PATH"] == ".github/workflows/byline.yml"
     caller = namespace["caller_workflow"](PIN).decode()
-    assert "    uses: Soliskit-Studio/byline/.github/workflows/verify-bylines.yml@" + PIN + "\n" in caller
+    assert (
+        "    uses: Soliskit-Studio/byline/.github/workflows/verify-bylines.yml@"
+        + PIN
+        + "\n"
+        in caller
+    )
     assert caller.endswith("      identity: ${{ vars.BYLINE_IDENTITY }}\n")
     assert "  pull_request_target:\n    branches: [main]\n" in caller
     assert "permissions:\n  contents: read\n  checks: write\n" in caller
@@ -111,7 +119,11 @@ def complete_check_namespace(tmp_path, monkeypatch):
 
     def request_check_runs(method, path, payload):
         sent.append(payload)
-        return {"head_sha": HEAD, "app": {"id": 15368}, "conclusion": payload["conclusion"]}
+        return {
+            "head_sha": HEAD,
+            "app": {"id": 15368},
+            "conclusion": payload["conclusion"],
+        }
 
     def require(condition, reason):
         assert condition, reason
@@ -126,7 +138,10 @@ def complete_check_namespace(tmp_path, monkeypatch):
         "os": __import__("os"),
         "time": __import__("time"),
     }
-    exec(compile(ast.Module(body=wanted, type_ignores=[]), str(WORKFLOW), "exec"), namespace)
+    exec(
+        compile(ast.Module(body=wanted, type_ignores=[]), str(WORKFLOW), "exec"),
+        namespace,
+    )
     return namespace, sent
 
 
@@ -138,7 +153,9 @@ def test_check_summary_records_the_byline_commit_that_decided(tmp_path, monkeypa
     assert summary == "head=" + HEAD + " base=" + BASE + " byline=" + BYLINE_TIP
 
 
-def test_check_summary_says_none_when_stopped_before_the_byline_clone(tmp_path, monkeypatch):
+def test_check_summary_says_none_when_stopped_before_the_byline_clone(
+    tmp_path, monkeypatch
+):
     namespace, sent = complete_check_namespace(tmp_path, monkeypatch)
     namespace["complete_check"]("failure")
     assert sent[0]["output"]["summary"].endswith(" byline=none")
@@ -180,7 +197,9 @@ def test_caller_pin_and_description_source_commit_must_match():
     assert 'POLICY_PATH = ".github/description-policy.json"' in namespace_script
     assert "head_pin = re.search(PIN_PATTERN, head_caller)" in namespace_script
     assert 'run_git("show", head + ":" + POLICY_PATH)' in namespace_script
-    assert 'head_policy.get("source_commit") == head_pin[1].decode()' in namespace_script
+    assert (
+        'head_policy.get("source_commit") == head_pin[1].decode()' in namespace_script
+    )
 
 
 def test_a_changed_pin_must_come_after_the_current_pin():

@@ -1,5 +1,4 @@
 import pytest
-
 import run_check
 from conftest import TEMPLATE, FakeApi, make_body, make_pr
 

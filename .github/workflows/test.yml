@@ -20,9 +20,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fail on CRLF line endings
+        run: |
+          if git grep -Il "$(printf '\r')"; then
+            echo 'CRLF line endings found in the files above'; exit 1
+          fi
+      - name: Lint workflows and shell scripts
+        run: .github/scripts/lint-workflows.sh
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+      - run: ruff format --check .
       - name: Install pytest
         run: pip install -r requirements-dev.txt
       - name: Run the gate test suite
