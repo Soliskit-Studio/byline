@@ -24,7 +24,7 @@ SPACED_BY_LABEL = re.compile(r"[a-z]+(?: [a-z]+){0,3} by\s*:")
 # of a line after any punctuation, quoting or symbols.
 TOOL_FOOTER = re.compile(
     r"[^a-z0-9]*(?:generated|made|created|written|built|produced|assisted|authored)"
-    r"[ -](?:with|by|using)(?![a-z0-9])"
+    r"(?:\s+|\s*-\s*)(?:with|by|using)(?![a-z0-9])"
 )
 EMAIL_ADDRESS = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 NO_REPLY_MAILBOXES = frozenset({"noreply", "no-reply"})
